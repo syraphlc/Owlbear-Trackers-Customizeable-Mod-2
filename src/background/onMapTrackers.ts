@@ -563,12 +563,25 @@ function startAutomaticDecay() {
             continue;
           }
           const intervalMs = Math.max(1, tracker.decayIntervalSeconds ?? 60) * 1000;
-          const last = decayLastApplied.get(key) ?? now;
+          // Prefer the timestamp saved with the tracker so the countdown survives
+          // scene changes and extension reloads. The in-memory map is only a cache.
+          const storedLast = decayLastApplied.get(key) ?? tracker.decayLastAppliedAt;
+          if (storedLast === undefined) {
+            // Save the initial start time too, so a scene change/reload during the
+            // first interval does not restart the countdown from zero.
+            decayLastApplied.set(key, now);
+            tracker.decayLastAppliedAt = now;
+            changed = true;
+            continue;
+          }
+          const last = storedLast;
           if (now - last < intervalMs) continue;
           const elapsedIntervals = Math.floor((now - last) / intervalMs);
           const amount = Math.max(0, tracker.decayAmount ?? 1) * elapsedIntervals;
           tracker.value = Math.max(0, tracker.value - amount);
-          decayLastApplied.set(key, last + elapsedIntervals * intervalMs);
+          const nextLastApplied = last + elapsedIntervals * intervalMs;
+          decayLastApplied.set(key, nextLastApplied);
+          tracker.decayLastAppliedAt = nextLastApplied;
           changed = true;
         }
         if (changed) {
