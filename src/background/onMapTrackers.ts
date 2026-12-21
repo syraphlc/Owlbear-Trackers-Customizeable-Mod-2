@@ -41,6 +41,7 @@ let verticalOffset = 0;
 let trackersAboveToken = false;
 let barHeightIsReduced = false;
 let segmentsEnabled = true;
+let decayPausedAll = false;
 let segmentSettings = new Map<string, number>();
 
 let decayTimerStarted = false;
@@ -93,12 +94,14 @@ async function getGlobalSettings(roomMetadata?: Metadata): Promise<boolean> {
     settings.verticalOffset !== verticalOffset ||
     settings.trackersAboveToken !== trackersAboveToken ||
     settings.barHeightIsReduced !== barHeightIsReduced ||
-    settings.segmentsEnabled !== segmentsEnabled;
+    settings.segmentsEnabled !== segmentsEnabled ||
+    (settings.decayPausedAll ?? false) !== decayPausedAll;
 
   verticalOffset = settings.verticalOffset;
   trackersAboveToken = settings.trackersAboveToken;
   barHeightIsReduced = settings.barHeightIsReduced;
   segmentsEnabled = settings.segmentsEnabled;
+  decayPausedAll = settings.decayPausedAll ?? false;
 
   let segmentsChange = false;
 
@@ -542,6 +545,15 @@ function startAutomaticDecay() {
       const now = Date.now();
       for (const item of items) {
         const trackers = getTrackersFromItem(item);
+        if (decayPausedAll) {
+          // Reset timers while globally paused so resuming never causes catch-up decay.
+          for (const tracker of trackers) {
+            if (tracker.variant === "value-max" && tracker.decayEnabled) {
+              decayLastApplied.set(`${item.id}:${tracker.id}`, now);
+            }
+          }
+          continue;
+        }
         let changed = false;
         for (const tracker of trackers) {
           if (tracker.variant !== "value-max") continue;
