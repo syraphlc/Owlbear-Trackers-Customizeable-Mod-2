@@ -7,6 +7,7 @@ export const defaultSettings: Settings = {
   barHeightIsReduced: false,
   segmentsEnabled: false,
   segmentSettings: [],
+  decayPausedAll: false,
 };
 
 export const defaultTrackersState: TrackersState = {
