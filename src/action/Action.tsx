@@ -50,6 +50,7 @@ export function Action({
   const trackersAboveToken = settings.trackersAboveToken;
   const barHeightIsReduced = settings.barHeightIsReduced;
   const segmentsEnabled = settings.segmentsEnabled;
+  const decayPausedAll = settings.decayPausedAll ?? false;
   const segmentSettings = settings.segmentSettings;
 
   const trackerBarNames = getTrackerBarNames(items, roomMetadata);
@@ -111,6 +112,17 @@ export function Action({
             isChecked={barHeightIsReduced}
             changeHandler={(isChecked: boolean) =>
               updateSettings({ barHeightIsReduced: isChecked })
+            }
+          />
+
+          {/* Global automatic decay pause */}
+          <h2 className="text-text-primary dark:text-text-primary-dark justify-self-start text-sm">
+            Pause all automatic decreases
+          </h2>
+          <ToggleButton
+            isChecked={decayPausedAll}
+            changeHandler={(isChecked: boolean) =>
+              updateSettings({ decayPausedAll: isChecked })
             }
           />
 
