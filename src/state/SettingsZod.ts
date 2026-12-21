@@ -8,6 +8,7 @@ export const SettingsZod = z.object({
   barHeightIsReduced: z.boolean(),
   segmentsEnabled: z.boolean(),
   segmentSettings: SegmentSettingsZod,
+  decayPausedAll: z.boolean().optional(),
 });
 
 export type SegmentSettings = z.infer<typeof SegmentSettingsZod>;
