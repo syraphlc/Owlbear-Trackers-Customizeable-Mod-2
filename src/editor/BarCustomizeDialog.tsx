@@ -9,6 +9,8 @@ import {
   Stack,
   TextField,
   Typography,
+  Switch,
+  FormControlLabel,
 } from "@mui/material";
 import { Tracker } from "../TrackerZod";
 import { getColor } from "../colorHelpers";
@@ -42,7 +44,11 @@ type BarStyleField =
   | "barOutlineColor"
   | "barOutlineWidth"
   | "barTextOutlineColor"
-  | "barTextOutlineWidth";
+  | "barTextOutlineWidth"
+  | "decayEnabled"
+  | "decayPaused"
+  | "decayIntervalSeconds"
+  | "decayAmount";
 
 export default function BarCustomizeDialog({
   open,
@@ -180,6 +186,12 @@ export default function BarCustomizeDialog({
             value={tracker.barTextColor ?? "#ffffff"}
             onChange={(value) => onChange("barTextColor", value)}
           />
+
+          <Typography variant="subtitle2">Automatic decay</Typography>
+          <FormControlLabel control={<Switch checked={tracker.decayEnabled ?? false} onChange={(event) => onChange("decayEnabled", event.target.checked)} />} label="Enable automatic decrease" />
+          <RangeControl label="Decrease every" value={tracker.decayIntervalSeconds ?? 60} min={1} max={3600} suffix=" seconds" onChange={(value) => onChange("decayIntervalSeconds", value)} />
+          <RangeControl label="Amount lost each interval" value={tracker.decayAmount ?? 1} min={0} max={100} onChange={(value) => onChange("decayAmount", value)} />
+          <FormControlLabel control={<Switch checked={tracker.decayPaused ?? false} onChange={(event) => onChange("decayPaused", event.target.checked)} />} label="Pause automatic decrease" />
 
           <Typography variant="subtitle2">Outlines</Typography>
           <ColorControl
