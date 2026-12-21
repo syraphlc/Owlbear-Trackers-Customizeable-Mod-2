@@ -44,6 +44,8 @@ const TrackerBaseZod = z.object({
   decayPaused: z.boolean().optional(),
   decayIntervalSeconds: z.number().min(1).max(86400).optional(),
   decayAmount: z.number().min(0).max(100000).optional(),
+  // Persisted timestamp of the last completed decay interval.
+  decayLastAppliedAt: z.number().optional(),
   dropdownLabelWidth: z.number().min(10).max(400).optional(),
   dropdownLabelHeight: z.number().min(1).max(64).optional(),
   dropdownWidthPercent: z.number().min(10).max(300).optional(),
