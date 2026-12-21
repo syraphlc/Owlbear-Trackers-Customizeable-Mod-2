@@ -43,6 +43,8 @@ let barHeightIsReduced = false;
 let segmentsEnabled = true;
 let segmentSettings = new Map<string, number>();
 
+let decayTimerStarted = false;
+const decayLastApplied = new Map<string, number>();
 let extraRefreshIsDone = false;
 const extraRefreshDelay = 1000;
 
@@ -53,6 +55,7 @@ export async function initOnMapTrackers() {
       await getGlobalSettings();
       await refreshAllTrackers();
       await startTrackerUpdates();
+      startAutomaticDecay();
       setTimeout(() => {
         if (!extraRefreshIsDone) refreshAllTrackers();
         extraRefreshIsDone = true;
@@ -66,6 +69,7 @@ export async function initOnMapTrackers() {
     await getGlobalSettings();
     await refreshAllTrackers();
     await startTrackerUpdates();
+    startAutomaticDecay();
     setTimeout(() => {
       if (!extraRefreshIsDone) refreshAllTrackers();
       extraRefreshIsDone = true;
@@ -522,4 +526,48 @@ async function batchAddToScene(items: Item[]) {
       items.slice(i * MAX_UPDATE_LENGTH, (i + 1) * MAX_UPDATE_LENGTH),
     );
   }
+}
+
+
+/** GM-side automatic stat decay. Tracker settings are stored on the token itself. */
+function startAutomaticDecay() {
+  if (decayTimerStarted) return;
+  decayTimerStarted = true;
+  setInterval(async () => {
+    try {
+      if (!(await OBR.scene.isReady()) || (await OBR.player.getRole()) !== "GM") return;
+      const items = await OBR.scene.items.getItems(
+        (item) => (item.layer === "CHARACTER" || item.layer === "MOUNT") && isImage(item),
+      );
+      const now = Date.now();
+      for (const item of items) {
+        const trackers = getTrackersFromItem(item);
+        let changed = false;
+        for (const tracker of trackers) {
+          if (tracker.variant !== "value-max") continue;
+          const key = `${item.id}:${tracker.id}`;
+          if (!tracker.decayEnabled || tracker.decayPaused) {
+            decayLastApplied.set(key, now);
+            continue;
+          }
+          const intervalMs = Math.max(1, tracker.decayIntervalSeconds ?? 60) * 1000;
+          const last = decayLastApplied.get(key) ?? now;
+          if (now - last < intervalMs) continue;
+          const elapsedIntervals = Math.floor((now - last) / intervalMs);
+          const amount = Math.max(0, tracker.decayAmount ?? 1) * elapsedIntervals;
+          tracker.value = Math.max(0, tracker.value - amount);
+          decayLastApplied.set(key, last + elapsedIntervals * intervalMs);
+          changed = true;
+        }
+        if (changed) {
+          await OBR.scene.items.updateItems([item.id], (currentItems) => {
+            const current = currentItems[0];
+            current.metadata[getPluginId(TRACKER_METADATA_ID)] = trackers;
+          });
+        }
+      }
+    } catch (error) {
+      console.error("Automatic tracker decay failed:", error);
+    }
+  }, 1000);
 }
